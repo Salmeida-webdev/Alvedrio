@@ -7,5 +7,5 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AlvedrioDatabase"] }],
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "alvedrio-files" }],
-  "vars": { "ALLOWED_ORIGIN": "https://alvedrio.netlify.app" }
+  "vars": { "ALLOWED_ORIGIN": "https://alvedriolmx.netlify.app" }
 }
