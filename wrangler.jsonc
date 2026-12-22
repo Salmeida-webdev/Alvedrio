@@ -1,0 +1,11 @@
+{
+  "name": "alvedrio-api",
+  "main": ".cloudflare/worker.mjs",
+  "compatibility_date": "2026-05-15",
+  "durable_objects": {
+    "bindings": [{ "name": "DATABASE", "class_name": "AlvedrioDatabase" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AlvedrioDatabase"] }],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "alvedrio-files" }],
+  "vars": { "ALLOWED_ORIGIN": "https://alvedrio.netlify.app" }
+}

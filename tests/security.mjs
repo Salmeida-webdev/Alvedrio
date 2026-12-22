@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import security from "../netlify/edge-functions/security.ts";
+const source='<html><script type="module" crossorigin src="/assets/index-abc.js"></script><script src="https://example.test/badge.js"></script></html>';
+const run=()=>security(new Request("https://alvedrio.netlify.app/"),{next:async()=>new Response(source,{headers:{"content-type":"text/html","etag":"old"}})});
+const a=await run(),b=await run(),html=await a.text(),policy=a.headers.get("content-security-policy");
+let nonce=policy.match(/'nonce-([^']+)'/)[1];
+assert.ok(policy.includes("'strict-dynamic'")&&!policy.includes("'unsafe-inline' 'strict-dynamic'"));
+assert.ok(html.includes('<script nonce="'+nonce+'" type="module"'));
+assert.ok(html.includes('<script src="https://example.test/badge.js">'));
+assert.notEqual(policy,b.headers.get("content-security-policy"));
+assert.equal(a.headers.get("etag"),null);
+console.log("PASS CSP com nonce único e script externo sem autorização");
