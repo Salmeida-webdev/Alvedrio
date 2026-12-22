@@ -16,13 +16,13 @@ const origin="http://127.0.0.1:5173";
 const mf=new Miniflare({modules:true,scriptPath:".cloudflare/worker.mjs",compatibilityDate:"2026-05-15",cf:false,
  durableObjects:{DATABASE:{className:"AlvedrioDatabase",useSQLite:true}},r2Buckets:["BUCKET"],
  durableObjectsPersist:".wrangler/local-db",r2Persist:".wrangler/local-r2",
- bindings:{ALLOWED_ORIGIN:origin,GATEWAY_KEY:secrets.key,ADMIN_EMAIL:"admin@alvedrio.local",ADMIN_PASSWORD_HASH:secrets.hash}});
+ bindings:{ALLOWED_ORIGIN:origin,ADMIN_EMAIL:"admin@alvedrio.local",ADMIN_PASSWORD_HASH:secrets.hash}});
 const server=await createServer({server:{host:"127.0.0.1",port:5173,strictPort:true},plugins:[{
  name:"local-api",configureServer(vite){vite.middlewares.use(async(req,res,next)=>{
   if(!req.url?.startsWith("/api/"))return next();
   try{
    let chunks=[];for await(const chunk of req)chunks.push(chunk);
-   const response=await mf.dispatchFetch(origin+req.url,{method:req.method,headers:{...req.headers,"x-alvedrio-gateway":secrets.key},...(!["GET","HEAD"].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
+   const response=await mf.dispatchFetch(origin+req.url,{method:req.method,headers:{...req.headers},...(!["GET","HEAD"].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
   }catch{res.writeHead(502);res.end("API local indisponível.");}
  });}

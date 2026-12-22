@@ -4,7 +4,7 @@ Acervo de recursos digitais de Segundo Almeida e LMX Soluções Digitais. A apli
 
 ## Arquitetura
 
-- **Netlify** hospeda a interface React e as funções de borda. O gateway mantém a API na mesma origem do navegador e autentica a comunicação com a Cloudflare.
+- **Netlify** hospeda a interface React e as funções de borda. O gateway mantém a API na mesma origem do navegador. O Worker também é acessível publicamente e valida sessões, origem de operações e limites de acesso.
 - **Cloudflare Workers** executa a API. Um **Durable Object com SQLite** mantém a base relacional privada e suas transações. O projeto utiliza essa opção porque a conta atingiu o limite de bancos D1.
 - **Cloudflare R2** armazena arquivos e capas enviados. Os arquivos privados são entregues por links temporários de uso único, após verificação de acesso.
 - As compras, cobranças e repasses são **simulados**. Nenhum pagamento real é processado sem a integração de um provedor.
@@ -35,9 +35,9 @@ Os testes de Worker usam o runtime local da Cloudflare e armazenamento isolado. 
 
 ## Publicação
 
-O frontend é compilado por `npm run build` e publicado pelo Netlify. As funções de borda precisam das variáveis de ambiente `ALVEDRIO_API_ORIGIN` e `ALVEDRIO_GATEWAY_KEY` disponíveis no escopo de funções.
+O frontend é compilado por `npm run build` e publicado pelo Netlify. A função de borda precisa da variável de ambiente `ALVEDRIO_API_ORIGIN` com o endereço HTTPS do Worker.
 
-O Worker é compilado com `npm run build:worker`. A configuração está em `wrangler.jsonc`. No ambiente Cloudflare, configure os segredos `GATEWAY_KEY`, `ADMIN_EMAIL` e `ADMIN_PASSWORD_HASH`. O hash usa PBKDF2 SHA-256 com 100.000 iterações, no formato `saltHex:hashHex`, com salt textual. Configure `ALLOWED_ORIGIN` com a origem pública exata. O administrador inicial é criado somente na primeira inicialização do banco. Guarde as credenciais fora do repositório.
+O Worker é compilado com `npm run build:worker`. A configuração está em `wrangler.jsonc`. No ambiente Cloudflare, configure os segredos `ADMIN_EMAIL` e `ADMIN_PASSWORD_HASH`. O hash usa PBKDF2 SHA-256 com 100.000 iterações, no formato `saltHex:hashHex`, com salt textual. Configure `ALLOWED_ORIGIN` com a origem pública exata. O administrador inicial é criado somente na primeira inicialização do banco. Guarde as credenciais fora do repositório.
 
 A política CSP da página usa nonce por resposta e `strict-dynamic`. Scripts externos sem nonce ficam bloqueados. O código não injeta selo de terceiros. Configurações de pós-processamento da plataforma também devem ser verificadas ao publicar.
 

@@ -10,14 +10,14 @@ const salt=randomBytes(32).toString("hex"),password="Local-test-password-2026";
 const origin="http://127.0.0.1:4173",key="a".repeat(64);
 const mf=new Miniflare({modules:true,scriptPath:".cloudflare/worker.mjs",compatibilityDate:"2026-05-15",cf:false,
  durableObjects:{DATABASE:{className:"AlvedrioDatabase",useSQLite:true}},r2Buckets:["BUCKET"],
- bindings:{ALLOWED_ORIGIN:origin,GATEWAY_KEY:key,ADMIN_EMAIL:"admin@local.test",ADMIN_PASSWORD_HASH:salt+":"+pbkdf2Sync(password,salt,100000,32,"sha256").toString("hex")}});
+ bindings:{ALLOWED_ORIGIN:origin,ADMIN_EMAIL:"admin@local.test",ADMIN_PASSWORD_HASH:salt+":"+pbkdf2Sync(password,salt,100000,32,"sha256").toString("hex")}});
 const mime={".html":"text/html",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".woff2":"font/woff2"};
 const server=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,origin);
   if(url.pathname.startsWith("/api/")){
    let chunks=[];for await(const chunk of req)chunks.push(chunk);
-   let response=await mf.dispatchFetch(url.href,{method:req.method,headers:{...req.headers,"x-alvedrio-gateway":key},...(!["GET","HEAD"].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
+   let response=await mf.dispatchFetch(url.href,{method:req.method,headers:{...req.headers},...(!["GET","HEAD"].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
    res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));return;
   }
   const base=resolve("dist"),path=resolve(base,"."+ (url.pathname==="/"?"/index.html":url.pathname));

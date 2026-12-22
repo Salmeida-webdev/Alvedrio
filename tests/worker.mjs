@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 const salt=randomBytes(32).toString("hex"),password="Local-test-password-2026";
 const mf=new Miniflare({modules:true,scriptPath:".cloudflare/worker.mjs",compatibilityDate:"2026-05-15",cf:false,
  durableObjects:{DATABASE:{className:"AlvedrioDatabase",useSQLite:true}},r2Buckets:["BUCKET"],
- bindings:{ALLOWED_ORIGIN:"https://alvedriolmx.netlify.app",GATEWAY_KEY:"a".repeat(64),ADMIN_EMAIL:"admin@local.test",
+ bindings:{ALLOWED_ORIGIN:"https://alvedriolmx.netlify.app",ADMIN_EMAIL:"admin@local.test",
  ADMIN_PASSWORD_HASH:salt+":"+pbkdf2Sync(password,salt,100000,32,"sha256").toString("hex")}});
 let checks=0;
 function check(test,name){assert.ok(test,name);checks++;console.log("PASS",name)}
 function session(){
  let cookie="";
  return async(path,body,extra={})=>{
-  const headers={"x-alvedrio-gateway":"a".repeat(64),...(cookie?{cookie}:{}),...(body!==undefined?{"content-type":"application/json",origin:"https://alvedriolmx.netlify.app"}:{}),...extra};
+  const headers={...(cookie?{cookie}:{}),...(body!==undefined?{"content-type":"application/json",origin:"https://alvedriolmx.netlify.app"}:{}),...extra};
   const r=await mf.dispatchFetch("https://worker.test/api/"+path,{method:body===undefined?"GET":"POST",headers,...(body!==undefined?{body:JSON.stringify(body)}:{})});
   const c=r.headers.get("set-cookie");if(c)cookie=c.split(";")[0];
   return {status:r.status,headers:r.headers,body:r.headers.get("content-type")?.includes("json")?await r.json():await r.arrayBuffer()};
@@ -19,7 +19,8 @@ function session(){
 }
 try {
  const anon=session(),admin=session(),client=session(),other=session(),author=session();
- check((await mf.dispatchFetch("https://worker.test/api/state")).status===403,"gateway obrigatório");
+ check((await mf.dispatchFetch("https://worker.test/api/state")).status===200,"catálogo público sem chave");
+ check((await mf.dispatchFetch("https://worker.test/api/state",{headers:{"sec-fetch-site":"cross-site"}})).status===403,"leitura cross-site bloqueada");
  check((await anon("demo-login",{role:"admin"})).status===404,"login demonstrativo bloqueado");
  check((await anon("register",{name:"X",email:"x@example.test",password},{origin:"https://evil.test"})).status===403,"origem externa bloqueada");
  check((await admin("login",{email:"admin@local.test",password})).status===200,"login administrativo");

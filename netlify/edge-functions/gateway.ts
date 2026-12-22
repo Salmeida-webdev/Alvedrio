@@ -1,8 +1,7 @@
 declare const Netlify: { env: { get: (name: string) => string | undefined } };
 export default async function gateway(request: Request, context: { ip: string }) {
   const origin = Netlify.env.get("ALVEDRIO_API_ORIGIN");
-  const key = Netlify.env.get("ALVEDRIO_GATEWAY_KEY");
-  if (!origin || !key) return new Response("API indisponível.", { status: 503 });
+  if (!origin) return new Response("API indisponível.", { status: 503 });
   const incoming = new URL(request.url);
   const target = new URL(origin);
   if (target.protocol !== "https:" || target.pathname !== "/") return new Response("Configuração inválida.", {status: 503});
@@ -15,8 +14,6 @@ export default async function gateway(request: Request, context: { ip: string })
   }
   const session = (request.headers.get("cookie") ?? "").split(";").map(v => v.trim()).find(v => /^alv_session=[a-f0-9]{64}$/.test(v));
   if (session) headers.set("cookie", session);
-  headers.set("x-alvedrio-gateway", key);
-  headers.set("x-alvedrio-client-ip", context.ip || "unknown");
   try {
   const upstream = await fetch(target, {
     method: request.method, headers, redirect: "manual",

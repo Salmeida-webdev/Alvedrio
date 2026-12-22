@@ -41,15 +41,10 @@ export class AlvedrioDatabase extends DurableObject {
   return {status:response.status,headers:[...response.headers],body:await response.arrayBuffer()};
  }
 }
-function equalKey(a,b) {
- if(!a||!b||a.length!==b.length)return false;
- let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);
- return diff===0;
-}
 export default {
  async fetch(request,env) {
   const url=new URL(request.url);
-  if(!url.pathname.startsWith("/api/")||!equalKey(request.headers.get("x-alvedrio-gateway"),env.GATEWAY_KEY))
+  if(!url.pathname.startsWith("/api/")||request.headers.get("sec-fetch-site")==="cross-site")
    return new Response("Acesso negado.",{status:403,headers:{"Cache-Control":"no-store"}});
   const origin=request.headers.get("origin");
   if(!["GET","HEAD"].includes(request.method)&&origin!==env.ALLOWED_ORIGIN)
