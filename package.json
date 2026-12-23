@@ -12,7 +12,8 @@
     "test": "node tests/local.mjs",
     "build:worker": "node scripts/build-worker.mjs",
     "test:worker": "npm run build:worker && node tests/worker.mjs",
-    "test:security": "node tests/security.mjs"
+    "test:security": "node tests/security.mjs",
+    "test:demo": "npm run build:worker && node tests/demo-login.mjs"
   },
   "dependencies": {
     "@fontsource-variable/literata": "^5.3.1",

@@ -23,7 +23,7 @@ const server=await createServer({server:{host:"127.0.0.1",port:5173,strictPort:t
   try{
    let chunks=[];for await(const chunk of req)chunks.push(chunk);
    const response=await mf.dispatchFetch(origin+req.url,{method:req.method,headers:{...req.headers},...(!["GET","HEAD"].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
-   res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
+   const responseHeaders=Object.fromEntries(response.headers);const cookies=response.headers.getSetCookie?.()??[];if(cookies.length)responseHeaders["set-cookie"]=cookies;res.writeHead(response.status,responseHeaders);res.end(Buffer.from(await response.arrayBuffer()));
   }catch{res.writeHead(502);res.end("API local indisponível.");}
  });}
 }]});

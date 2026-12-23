@@ -46,3 +46,9 @@ A política CSP da página usa nonce por resposta e `strict-dynamic`. Scripts ex
 A migração inicial e a carga do catálogo são executadas atomicamente na primeira inicialização do objeto. Novas migrações devem ter versões próprias. A base usa SQLite de Durable Objects e pode utilizar a recuperação pontual oferecida pela Cloudflare. Planeje também exportações e testes de restauração antes de operações comerciais reais.
 
 A aplicação é adequada à demonstração funcional. Pagamentos reais exigem integração com provedor, confirmação por webhook autenticado e revisão dos fluxos financeiros e de privacidade.
+
+## Acesso de demonstração
+
+Na tela de entrada, selecione Cliente, Autor ou Administrador para preencher as credenciais de demonstração e confirme em Entrar. Cada navegador recebe um espaço isolado, separado da produção, com duração de 24 horas. Os arquivos de demonstração usam um prefixo próprio no R2 e são removidos ao expirar o espaço. Contas reais continuam usando o formulário normal.
+
+Execute também `npm run test:demo` para verificar o isolamento e os perfis.

@@ -18,7 +18,7 @@ const server=createServer(async(req,res)=>{
   if(url.pathname.startsWith("/api/")){
    let chunks=[];for await(const chunk of req)chunks.push(chunk);
    let response=await mf.dispatchFetch(url.href,{method:req.method,headers:{...req.headers},...(!["GET","HEAD"].includes(req.method)?{body:Buffer.concat(chunks)}:{})});
-   res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));return;
+   const responseHeaders=Object.fromEntries(response.headers);const cookies=response.headers.getSetCookie?.()??[];if(cookies.length)responseHeaders["set-cookie"]=cookies;res.writeHead(response.status,responseHeaders);res.end(Buffer.from(await response.arrayBuffer()));return;
   }
   const base=resolve("dist"),path=resolve(base,"."+ (url.pathname==="/"?"/index.html":url.pathname));
   if(!path.startsWith(base+"/"))throw Error("path");
@@ -49,7 +49,13 @@ try{
   if([390,1440].includes(width)){let image=await cdp("Page.captureScreenshot",{format:"png"});await writeFile("/tmp/alvedrio-"+width+".png",Buffer.from(image.data,"base64"));}
  }
  await evaluate("document.querySelector('.account-button').click()");await waitFor("document.querySelector('[role=dialog] input[type=email]')");
- await evaluate(`(()=>{let set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(let [sel,v] of [['input[type=email]','admin@local.test'],['input[type=password]',${JSON.stringify(password)}]]){let el=document.querySelector(sel);set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}))}document.querySelector('[role=dialog] form').requestSubmit()})()`);
+ for(const [label,email] of [["Cliente","cliente@alvedrio.demo"],["Autor","autor@alvedrio.demo"],["Administrador","admin@alvedrio.demo"]]){
+  await evaluate(`[...document.querySelectorAll('.demo-role')].find(x=>x.textContent.trim()===${JSON.stringify(label)}).click()`);
+  await waitFor(`document.querySelector('input[type=email]').value===${JSON.stringify(email)}`);
+  assert.equal(await evaluate("document.querySelector('input[type=password]').value"),"Alvedrio2026!");
+  console.log("PASS preenchimento",label);
+ }
+ await evaluate("document.querySelector('[role=dialog] form').requestSubmit()");
  await waitFor("document.querySelector('.dashboard')");
  await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});await sleep(200);
  let dash=await evaluate("({width:innerWidth,scroll:document.documentElement.scrollWidth,sidebar:!!document.querySelector('.dash-sidebar')})");

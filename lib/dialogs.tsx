@@ -3,24 +3,26 @@
 import {useEffect,useRef,useState} from "react";
 import {X,UserRound,ShieldCheck,PenTool,ShoppingBag,Heart,Download,Star,ArrowRight,LockKeyhole,CheckCircle2,FileText,Upload,Save,AlertCircle,KeyRound,BookOpen} from "lucide-react";
 import {api,money,date,labels,keygen,Logo,Cover} from "./common";
+import {demoAccounts,demoPassword} from "./demo-accounts.mjs";
 function Modal({title,close,children,wide=false}){
  let ref=useRef();useEffect(()=>{let prev=document.activeElement;document.body.style.overflow="hidden";ref.current?.focus();let fn=e=>{if(e.key==="Escape")close();if(e.key==="Tab"){let a=[...ref.current.querySelectorAll("button:not(:disabled),input:not(:disabled),select,textarea,a[href]")];if(!a.length)return;if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0].focus()}}};document.addEventListener("keydown",fn);return()=>{document.body.style.overflow="";document.removeEventListener("keydown",fn);prev?.focus?.()}},[]);
  return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&close()}><section className={"modal "+(wide?"wide":"")} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}><div className="modal-head"><h2>{title}</h2><button className="icon-button" aria-label="Fechar" onClick={close}><X/></button></div>{children}</section></div>
 }
 function ErrorBox({error}){return error?<p className="form-error" role="alert"><AlertCircle size={18}/>{error}</p>:null}
 function Login({s,refresh,setModal,modal,go,notify}){
- let [mode,setMode]=useState("login"),[name,setName]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ let [mode,setMode]=useState("login"),[name,setName]=useState(""),[email,setEmail]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[demoRole,setDemoRole]=useState(null);
+ function selectDemo(role){setMode("login");setDemoRole(role);setEmail(demoAccounts[role].email);setPassword(demoPassword);setError("");}
  async function run(path,data){setBusy(true);setError("");try{let r=await api(path,data);await refresh();if(modal.next)setModal(modal.next);else{setModal(null);go("painel")}notify("Sessão iniciada. "+r.user.name)}catch(e){setError(e.message)}finally{setBusy(false)}}
  return <><div className="login-intro"><Logo small/><p>Acesse seu espaço no Alvedrio.</p></div>
- {s.demo&&<><div className="demo-label">Acesso rápido por perfil</div><div className="demo-roles">
- {[["client","Cliente",UserRound],["author","Autor",PenTool],["admin","Administrador",ShieldCheck]].map(([role,label,Icon])=><button className="demo-role" key={role} disabled={busy} onClick={()=>run("demo-login",{role})}><Icon size={22}/><span>{label}</span><ArrowRight size={16}/></button>)}</div>
- <div className="divider"><span>ou use sua conta</span></div></>}
- <form className="form-stack" onSubmit={e=>{e.preventDefault();run(mode,{name,email,password})}}>
+ <div className="demo-label">Acesso de demonstração</div><p className="hint">Escolha um perfil para preencher as credenciais de uma área isolada.</p><div className="demo-roles">
+ {[["client","Cliente",UserRound],["author","Autor",PenTool],["admin","Administrador",ShieldCheck]].map(([role,label,Icon])=><button type="button" className={"demo-role "+(demoRole===role?"selected":"")} aria-pressed={demoRole===role} key={role} disabled={busy} onClick={()=>selectDemo(role)}><Icon size={22}/><span>{label}</span><ArrowRight size={16}/></button>)}</div>
+ <div className="divider"><span>ou use sua conta</span></div>
+ <form className="form-stack" onSubmit={e=>{e.preventDefault();run(demoRole&&mode==="login"?"demo/login":mode,{name,email,password,role:demoRole})}}>
  {mode==="register"&&<label>Nome<input required value={name} onChange={e=>setName(e.target.value)}/></label>}
- <label>E-mail<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email"/></label>
- <label>Senha<input type="password" minLength={8} required value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==="login"?"current-password":"new-password"}/></label>
+ <label>E-mail<input type="email" required value={email} onChange={e=>{setEmail(e.target.value);setDemoRole(null)}} autoComplete="email"/></label>
+ <label>Senha<input type="password" minLength={8} required value={password} onChange={e=>{setPassword(e.target.value);setDemoRole(null)}} autoComplete={mode==="login"?"current-password":"new-password"}/></label>
  <ErrorBox error={error}/><button className="primary" disabled={busy}>{busy?"Aguarde...":mode==="login"?"Entrar":"Criar conta"} <ArrowRight size={17}/></button></form>
- <button className="text-action centered" onClick={()=>{setMode(mode==="login"?"register":"login");setError("")}}>{mode==="login"?"Criar conta de cliente":"Já tenho uma conta"}</button>
+ <button className="text-action centered" onClick={()=>{setMode(mode==="login"?"register":"login");setDemoRole(null);setEmail("");setPassword("");setError("")}}>{mode==="login"?"Criar conta de cliente":"Já tenho uma conta"}</button>
 </>
 }
 export async function download(id,versionId){let r=await api("download-link",{id,versionId});let a=document.createElement("a");a.href=r.url;a.download="";document.body.appendChild(a);a.click();a.remove()}

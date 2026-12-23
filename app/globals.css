@@ -114,3 +114,5 @@ body{background:var(--bg)}
  .account-button{padding:7px}
  .category-thumb{width:32px;height:36px}
 }
+
+.demo-role.selected{border-color:var(--plum);background:#eee1f1;box-shadow:inset 0 0 0 1px var(--plum)}
